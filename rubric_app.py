@@ -136,20 +136,29 @@ n_scored = len(filled)
 n_total = len(scores)
 
 weighted_total = 0.0
+section_summaries = []
 for section in sections_order:
     w_section = st.session_state.get(f"weight_section_{section}", 1.0)
     section_score = 0.0
+    section_max = 0.0
     for subcat, _ in sections_map[section]:
+        w_cat = st.session_state.get(f"weight_cat_{subcat}", 1.0)
         score = scores.get(subcat)
         if score is not None:
-            w_cat = st.session_state.get(f"weight_cat_{subcat}", 1.0)
             section_score += w_cat * score
-    weighted_total += w_section * section_score
+        section_max += w_cat * 4
+    weighted_section = w_section * section_score
+    weighted_section_max = w_section * section_max
+    weighted_total += weighted_section
+    section_summaries.append((section, weighted_section, weighted_section_max))
 
-c1, c2, c3 = st.columns(3)
+c1, c2 = st.columns(2)
 c1.metric("Weighted Score", f"{weighted_total:.2f}")
-c2.metric("Average Score", f"{sum(filled.values()) / n_scored:.2f}" if n_scored else "—")
-c3.metric("Categories Scored", f"{n_scored} / {n_total}")
+c2.metric("Categories Scored", f"{n_scored} / {n_total}")
+
+st.markdown("**Section Scores**")
+for section, sec_score, sec_max in section_summaries:
+    st.markdown(f"- **{section}**: {sec_score:.2f} / {sec_max:.2f}")
 
 # ── Export ────────────────────────────────────────────────────────────────────
 st.divider()
